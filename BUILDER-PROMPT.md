@@ -41,3 +41,25 @@ family, under the same pattern as blib and btk.
 6. **Stabilization gate.** Combining work in this repo follows the gate
    Robert set Dec 18: library/tooling (btk/blib) and language (blang)
    stabilize first.
+
+---
+
+## Build instructions — added Dec 18, 2026 (documentation only; no build run)
+## Toolchain
+x264 and libvpx are configure + make (provision NASM — assembly is load-bearing for performance paths); x265, libaom, and SVT-AV1 are CMake; dav1d is Meson; FLAC is autotools or CMake.
+
+## Build order (against the pinned references)
+1. `libs/flac` (the lossless baseline). 2. `libs/dav1d` (Meson — the AV1 decoder, needed to verify AV1 encodes). 3. `libs/x264` then `libs/x265`. 4. `libs/libvpx`. 5. `libs/libaom` and `libs/svt-av1` last (the AV1 encoders, verified against the built dav1d). Opus stays in bobsound and is cross-referenced, not rebuilt here.
+
+## Entry points
+Per library in-tree defaults as above; assembly enabled (no `--disable-asm` shortcuts) except where a platform genuinely lacks it, which gets recorded.
+
+## Verification a builder runs first
+1. Pin audit against .gitmodules and registry §8. 2. Each codec's own test suite green. 3. Reference-frame round-trips: encode a fixed frame sequence with each encoder, decode with the reference decoder, compare PSNR/SSIM and bitstream hashes against recorded values — encoder output drift across versions is real, so changed hashes get explained, not just accepted.
+
+**Standing constraints on any future build:** the pinned references are
+read-only inputs — never edit inside a submodule; all combined code lands in
+this repo's own tree. Licences are load-bearing: record provenance per
+component before absorbing anything. Any failure stops and is reported;
+nothing is claimed built on the strength of a command merely having run —
+verification output is the evidence.
